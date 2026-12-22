@@ -43,8 +43,28 @@
                   },
                   "recurseForDerivations": {
                     "what": "unknown"
+                  },
+                  "tests": {
+                    "children": {
+                      "hello": {
+                        "derivation": {
+                          "name": "hello-2.12.1"
+                        },
+                        "forSystems": [
+                          "x86_64-linux"
+                        ],
+                        "shortDescription": "Program that produces a familiar, friendly greeting",
+                        "what": "package"
+                      },
+                      "recurseForDerivations": {
+                        "what": "unknown"
+                      }
+                    }
                   }
                 }
+              },
+              "tests": {
+                "what": "unknown"
               }
             }
           }

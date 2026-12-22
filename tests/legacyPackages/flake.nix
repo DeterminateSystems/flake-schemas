@@ -10,6 +10,20 @@
       legacyPackages.x86_64-linux.pythonPackages = {
         recurseForDerivations = true;
         inherit (nixpkgs.legacyPackages.x86_64-linux.pythonPackages) python lxml;
+
+        # Only the top-level `tests` attrset is hidden.
+        tests = {
+          recurseForDerivations = true;
+          inherit (nixpkgs.legacyPackages.x86_64-linux) hello;
+        };
+      };
+
+      # The schema should not recurse into the top-level `tests` and
+      # `minimal-bootstrap` attrsets of Nixpkgs, even though they have
+      # recurseForDerivations.
+      legacyPackages.x86_64-linux.tests = {
+        recurseForDerivations = true;
+        inherit (nixpkgs.legacyPackages.x86_64-linux) hello;
       };
 
       # But not attrsets that don't have that.

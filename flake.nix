@@ -144,8 +144,20 @@
               isLegacy = true;
               children =
                 let
+                  # Nixpkgs marks these top-level attribute sets as hidden from search
+                  # using `recurseIntoAttrsWith { search = false; }`, but that only has an
+                  # effect if Nixpkgs is evaluated with `config.recursionMode = "search"`,
+                  # which isn't the case for the flake's `legacyPackages`. So don't recurse
+                  # into them. Besides not containing packages, they're expensive to
+                  # evaluate because many tests force derivations to be instantiated
+                  # (e.g. `testers.invalidateFetcherByDrvHash`).
+                  hiddenTopLevelAttrs = [
+                    "tests"
+                    "minimal-bootstrap"
+                  ];
+
                   recurse =
-                    prefix: attrs:
+                    isTopLevel: attrs:
                     builtins.mapAttrs (
                       attrName: attrs:
                       # Necessary to deal with `AAAAAASomeThingsFailToEvaluate` etc. in Nixpkgs.
@@ -158,11 +170,13 @@
                             what = "package";
                           }
                         else
-                        # Recurse at the first and second levels, or if the
-                        # recurseForDerivations attribute if set.
-                        if attrs.recurseForDerivations or false then
+                        # Recurse into attribute sets that have `recurseForDerivations`
+                        # set, except for the hidden top-level ones.
+                        if
+                          attrs.recurseForDerivations or false && !(isTopLevel && builtins.elem attrName hiddenTopLevelAttrs)
+                        then
                           {
-                            children = recurse (prefix + attrName + ".") attrs;
+                            children = recurse false attrs;
                           }
                         else
                           {
@@ -173,7 +187,7 @@
                 in
                 # The top-level cannot be a derivation.
                 assert packagesForSystem.type or null != "derivation";
-                recurse (systemType + ".") packagesForSystem;
+                recurse true packagesForSystem;
             }) output
           );
       };
